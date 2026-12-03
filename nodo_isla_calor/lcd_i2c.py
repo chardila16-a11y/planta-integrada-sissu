@@ -1,14 +1,19 @@
-# lcd_i2c.py
-# Controlador mínimo para pantallas LCD HD44780 (16x2 o 20x4) con módulo I2C PCF8574.
-# Mapeo del PCF8574: P0=RS, P1=RW, P2=E, P3=luz de fondo, P4..P7=D4..D7
+"""Controlador mínimo para pantallas LCD HD44780 con módulo I2C PCF8574.
+
+Sirve para pantallas de 16x2 o 20x4. Mapeo del PCF8574: P0 = RS, P1 = RW,
+P2 = E, P3 = luz de fondo y P4 a P7 = D4 a D7.
+"""
 import time
 
 
 class LcdI2C:
+    """Pantalla LCD de caracteres manejada en modo de 4 bits."""
+
     RS = 0x01
     EN = 0x04
     LUZ = 0x08
-    INICIO_FILA = (0x00, 0x40, 0x14, 0x54)  # dirección DDRAM del inicio de cada fila
+    # Dirección DDRAM del inicio de cada fila
+    INICIO_FILA = (0x00, 0x40, 0x14, 0x54)
 
     def __init__(self, i2c, direccion=0x27, columnas=20, filas=4):
         self.i2c = i2c
@@ -17,12 +22,12 @@ class LcdI2C:
         self.filas = filas
         self.buf = bytearray(1)
         time.sleep_ms(50)                 # espera tras el encendido
-        for _ in range(3):                # secuencia de reinicio en modo 8 bits
+        for _ in range(3):                # reinicio en modo de 8 bits
             self._nibble(0x30)
             time.sleep_ms(5)
-        self._nibble(0x20)                # pasar a modo 4 bits
+        self._nibble(0x20)                # pasar a modo de 4 bits
         time.sleep_ms(1)
-        self._comando(0x28)               # 4 bits, 2 líneas lógicas, fuente 5x8
+        self._comando(0x28)               # 4 bits, 2 líneas, fuente 5x8
         self._comando(0x08)               # pantalla apagada
         self.limpiar()
         self._comando(0x06)               # el cursor avanza a la derecha
@@ -45,11 +50,12 @@ class LcdI2C:
         self._byte(cmd)
 
     def limpiar(self):
+        """Borra la pantalla y lleva el cursor al inicio."""
         self._comando(0x01)
         time.sleep_ms(2)
 
     def escribir_linea(self, fila, texto):
-        """Escribe una fila completa; rellena con espacios para borrar lo anterior."""
+        """Escribe una fila completa y la rellena con espacios."""
         texto = (texto + " " * self.columnas)[:self.columnas]
         self._comando(0x80 | self.INICIO_FILA[fila])
         for caracter in texto:
